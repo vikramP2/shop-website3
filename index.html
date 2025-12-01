@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo Shopping Website</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
+  <style>
+    /* small extra styles */
+    .product-card { transition: transform .12s ease, box-shadow .12s ease; }
+    .product-card:hover { transform: translateY(-6px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <header class="bg-white shadow-sm">
+    <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <svg class="w-8 h-8 text-indigo-600" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3h4l1 5h10l2-4h-16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <h1 class="font-bold text-lg">ShopDemo</h1>
+          <p class="text-xs text-gray-500">A tiny demo shopping site</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <input id="searchInput" type="search" placeholder="Search products..." class="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+        <select id="categorySelect" class="px-3 py-2 border rounded-md">
+          <option value="all">All categories</option>
+        </select>
+        <button id="cartBtn" class="relative inline-flex items-center gap-2 px-3 py-2 bg-indigo-600 text-white rounded-md">Cart <span id="cartCount" class="ml-1 bg-white text-indigo-600 rounded-full px-2 py-0.5 text-xs">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-4 py-8">
+    <section class="mb-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-semibold">Products</h2>
+        <div id="sortArea" class="text-sm text-gray-600">Built for demo • Add items to cart</div>
+      </div>
+    </section>
+
+    <section>
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </section>
+  </main>
+
+  <!-- Cart drawer -->
+  <aside id="cartDrawer" class="fixed right-0 top-0 h-full w-full sm:w-96 bg-white shadow-lg transform translate-x-full transition-transform duration-200 z-50">
+    <div class="p-4 border-b flex items-center justify-between">
+      <h3 class="font-semibold">Your Cart</h3>
+      <div class="flex items-center gap-2">
+        <button id="clearCartBtn" class="text-sm text-red-500">Clear</button>
+        <button id="closeCartBtn" class="px-2 py-1 bg-gray-100 rounded">Close</button>
+      </div>
+    </div>
+    <div id="cartItems" class="p-4 space-y-4 overflow-y-auto h-[70vh]"></div>
+    <div class="p-4 border-t">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm text-gray-600">Subtotal</div>
+        <div id="cartSubtotal" class="font-semibold">₹0.00</div>
+      </div>
+      <button id="checkoutBtn" class="w-full px-4 py-2 bg-indigo-600 text-white rounded-md">Checkout (mock)</button>
+    </div>
+  </aside>
+
+  <!-- Overlay -->
+  <div id="overlay" class="fixed inset-0 bg-black bg-opacity-40 opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- Mock checkout modal -->
+  <div id="checkoutModal" class="fixed inset-0 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity z-50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-lg">
+      <div class="p-6">
+        <h3 class="text-lg font-semibold mb-2">Checkout (Demo)</h3>
+        <p class="text-sm text-gray-600 mb-4">This is a mock checkout to demonstrate flow. No payments are processed.</p>
+        <div id="checkoutSummary" class="mb-4 text-sm text-gray-800"></div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelCheckoutBtn" class="px-3 py-2 border rounded">Cancel</button>
+          <button id="confirmCheckoutBtn" class="px-3 py-2 bg-indigo-600 text-white rounded">Confirm Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-6 text-center text-sm text-gray-500">Made with ❤️ for demo — deploy via GitHub Pages</footer>
+
+<script>
+// Sample products
+const PRODUCTS = [
+  { id: 'p1', title: 'Classic T-Shirt', price: 499, category: 'Clothing', image: 'https://picsum.photos/seed/p1/400/300' },
+  { id: 'p2', title: 'Running Shoes', price: 2499, category: 'Footwear', image: 'https://picsum.photos/seed/p2/400/300' },
+  { id: 'p3', title: 'Leather Wallet', price: 799, category: 'Accessories', image: 'https://picsum.photos/seed/p3/400/300' },
+  { id: 'p4', title: 'Jeans Slim Fit', price: 1299, category: 'Clothing', image: 'https://picsum.photos/seed/p4/400/300' },
+  { id: 'p5', title: 'Sunglasses', price: 699, category: 'Accessories', image: 'https://picsum.photos/seed/p5/400/300' },
+  { id: 'p6', title: 'Backpack', price: 1599, category: 'Bags', image: 'https://picsum.photos/seed/p6/400/300' },
+  { id: 'p7', title: 'Sports Cap', price: 249, category: 'Accessories', image: 'https://picsum.photos/seed/p7/400/300' },
+  { id: 'p8', title: 'Formal Shoes', price: 2999, category: 'Footwear', image: 'https://picsum.photos/seed/p8/400/300' }
+];
+
+// State
+let state = {
+  products: PRODUCTS,
+  cart: loadCart()
+};
+
+// DOM refs
+const productsGrid = document.getElementById('productsGrid');
+const cartBtn = document.getElementById('cartBtn');
+const cartCount = document.getElementById('cartCount');
+const cartDrawer = document.getElementById('cartDrawer');
+const overlay = document.getElementById('overlay');
+const cartItemsEl = document.getElementById('cartItems');
+const cartSubtotal = document.getElementById('cartSubtotal');
+const closeCartBtn = document.getElementById('closeCartBtn');
+const clearCartBtn = document.getElementById('clearCartBtn');
+const searchInput = document.getElementById('searchInput');
+const categorySelect = document.getElementById('categorySelect');
+const checkoutBtn = document.getElementById('checkoutBtn');
+const checkoutModal = document.getElementById('checkoutModal');
+const cancelCheckoutBtn = document.getElementById('cancelCheckoutBtn');
+const confirmCheckoutBtn = document.getElementById('confirmCheckoutBtn');
+const checkoutSummary = document.getElementById('checkoutSummary');
+
+// Initialize
+renderCategories();
+renderProducts(state.products);
+updateCartUI();
+
+// Event listeners
+cartBtn.addEventListener('click', toggleCart);
+closeCartBtn.addEventListener('click', hideCart);
+overlay.addEventListener('click', hideCartAndModals);
+clearCartBtn.addEventListener('click', () => { if(confirm('Clear cart?')){ state.cart = {}; saveCart(); updateCartUI(); } });
+searchInput.addEventListener('input', handleFilter);
+categorySelect.addEventListener('change', handleFilter);
+checkoutBtn.addEventListener('click', openCheckout);
+cancelCheckoutBtn.addEventListener('click', closeCheckout);
+confirmCheckoutBtn.addEventListener('click', confirmOrder);
+
+function renderCategories(){
+  const cats = ['all', ...new Set(PRODUCTS.map(p=>p.category))];
+  categorySelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function handleFilter(){
+  const q = searchInput.value.trim().toLowerCase();
+  const cat = categorySelect.value;
+  const filtered = PRODUCTS.filter(p => {
+    const matchesQ = p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+    const matchesCat = cat === 'all' ? true : p.category === cat;
+    return matchesQ && matchesCat;
+  });
+  renderProducts(filtered);
+}
+
+function renderProducts(list){
+  productsGrid.innerHTML = list.map(p => productCardHTML(p)).join('');
+  // attach add handlers
+  document.querySelectorAll('.add-to-cart-btn').forEach(btn => btn.addEventListener('click', (e)=>{
+    const id = e.currentTarget.dataset.id;
+    addToCart(id);
+  }));
+}
+
+function productCardHTML(p){
+  return `
+    <article class="product-card bg-white rounded-lg overflow-hidden border">
+      <img src="${p.image}" alt="${p.title}" class="w-full h-44 object-cover" />
+      <div class="p-4">
+        <h4 class="font-semibold">${p.title}</h4>
+        <div class="text-sm text-gray-500 mb-2">${p.category}</div>
+        <div class="flex items-center justify-between">
+          <div class="text-lg font-bold">₹${p.price.toFixed(2)}</div>
+          <button data-id="${p.id}" class="add-to-cart-btn px-3 py-1 bg-indigo-600 text-white rounded-md text-sm">Add</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+// Cart functions
+function loadCart(){
+  try{ const raw = localStorage.getItem('shopdemo_cart'); return raw ? JSON.parse(raw) : {}; }catch(e){ return {}; }
+}
+function saveCart(){ localStorage.setItem('shopdemo_cart', JSON.stringify(state.cart)); }
+
+function addToCart(id){
+  state.cart[id] = (state.cart[id] || 0) + 1;
+  saveCart();
+  updateCartUI();
+  // quick pulse animation on cart button
+  cartBtn.classList.add('scale-95');
+  setTimeout(()=>cartBtn.classList.remove('scale-95'), 120);
+}
+
+function removeFromCart(id){
+  delete state.cart[id]; saveCart(); updateCartUI();
+}
+
+function changeQty(id, qty){
+  if(qty <= 0) removeFromCart(id);
+  else { state.cart[id] = qty; saveCart(); updateCartUI(); }
+}
+
+function updateCartUI(){
+  const entries = Object.entries(state.cart);
+  const count = entries.reduce((s,[,q])=>s+q,0);
+  cartCount.textContent = count;
+  cartItemsEl.innerHTML = entries.length ? entries.map(([id,qty])=>{
+    const p = PRODUCTS.find(pp=>pp.id===id);
+    return `
+      <div class="flex items-center gap-3">
+        <img src="${p.image}" alt="${p.title}" class="w-16 h-12 object-cover rounded" />
+        <div class="flex-1">
+          <div class="font-medium">${p.title}</div>
+          <div class="text-sm text-gray-500">₹${p.price.toFixed(2)}</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="number" min="0" value="${qty}" data-id="${id}" class="w-16 p-1 border rounded qty-input" />
+          <button data-id="${id}" class="text-sm text-red-500 remove-btn">Remove</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<div class="text-center text-gray-500">Cart is empty</div>';
+
+  // attach qty + remove handlers
+  document.querySelectorAll('.qty-input').forEach(inp => inp.addEventListener('change', (e)=>{
+    const id = e.currentTarget.dataset.id; const v = parseInt(e.currentTarget.value) || 0; changeQty(id, v);
+  }));
+  document.querySelectorAll('.remove-btn').forEach(b => b.addEventListener('click', (e)=>{
+    removeFromCart(e.currentTarget.dataset.id);
+  }));
+
+  const subtotal = entries.reduce((s,[id,q])=>{
+    const p = PRODUCTS.find(pp=>pp.id===id);
+    return s + (p.price * q);
+  }, 0);
+  cartSubtotal.textContent = `₹${subtotal.toFixed(2)}`;
+}
+
+function toggleCart(){
+  const open = !cartDrawer.classList.contains('translate-x-full');
+  if(open) hideCart(); else showCart();
+}
+function showCart(){ cartDrawer.classList.remove('translate-x-full'); overlay.classList.remove('opacity-0','pointer-events-none'); overlay.classList.add('opacity-100'); }
+function hideCart(){ cartDrawer.classList.add('translate-x-full'); overlay.classList.add('opacity-0'); overlay.classList.add('pointer-events-none'); }
+function hideCartAndModals(){ hideCart(); closeCheckout(); }
+
+// Checkout (mock)
+function openCheckout(){
+  const entries = Object.entries(state.cart);
+  if(entries.length===0){ alert('Cart is empty'); return; }
+  // build summary
+  let html = '<ul class="space-y-2 mb-3">';
+  let subtotal = 0;
+  for(const [id,q] of entries){ const p = PRODUCTS.find(pp=>pp.id===id); subtotal += p.price*q; html += `<li class="flex justify-between"><span>${p.title} x ${q}</span><span>₹${(p.price*q).toFixed(2)}</span></li>` }
+  html += '</ul>';
+  html += `<div class="flex justify-between font-semibold"> <span>Total</span> <span>₹${subtotal.toFixed(2)}</span></div>`;
+  checkoutSummary.innerHTML = html;
+  // show modal
+  checkoutModal.classList.remove('opacity-0','pointer-events-none');
+  overlay.classList.remove('opacity-0','pointer-events-none');
+  overlay.classList.add('opacity-100');
+}
+function closeCheckout(){ checkoutModal.classList.add('opacity-0'); checkoutModal.classList.add('pointer-events-none'); overlay.classList.add('opacity-0'); overlay.classList.add('pointer-events-none'); }
+function confirmOrder(){
+  // mock confirmation
+  alert('Order placed (mock). Thank you!');
+  state.cart = {}; saveCart(); updateCartUI(); closeCheckout(); hideCart();
+}
+
+</script>
+</body>
+</html>
